@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="preload">
+  <!-- Background layers -->
+  <div id="bg-layer" class="bg-layer" aria-hidden="true"></div>
+  <!-- Full-screen canvas used when a low-res wallpaper has to be upscaled for big screens -->
+  <canvas id="bg-upscale" class="bg-upscale hidden" aria-hidden="true"></canvas>
+  <div id="bg-overlay" class="bg-overlay" aria-hidden="true"></div>
+
+  <!-- Subtle corner controls (auto-dim like TablissNG) -->
+  <div class="corner-bar corner-top-left">
+    <button id="btn-settings" class="icon-btn" type="button" title="Settings (S)" aria-label="Open settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="corner-bar corner-top-right">
+    <div id="wallpaper-note" class="wallpaper-note hidden widget-hideable">
+      <button id="wallpaper-note-main" class="wallpaper-note-main" type="button" title="Open background settings">
+        <span class="wallpaper-note-badge" aria-hidden="true">!</span>
+        <span id="wallpaper-note-text" class="wallpaper-note-text" aria-live="polite"></span>
+        <span class="wallpaper-note-fix">Fix</span>
+      </button>
+      <button id="wallpaper-note-close" class="wallpaper-note-close" type="button" title="Dismiss" aria-label="Dismiss wallpaper notice">×</button>
+    </div>
+    <div id="weather-widget" class="weather-pill hidden" title="Click to refresh weather">
+      <span id="weather-icon" class="weather-icon"></span>
+      <span id="weather-temp" class="weather-temp">--°</span>
+      <span id="weather-city" class="weather-city"></span>
+    </div>
+    <button id="btn-focus" class="icon-btn" type="button" title="Focus mode (F)" aria-label="Toggle focus mode">
+      <svg id="focus-icon-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <svg id="focus-icon-eye-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Main centered dashboard -->
+  <main class="stage">
+    <section id="clock-section" class="clock-section">
+      <div id="clock-display" class="clock-display"></div>
+      <div id="clock-date" class="clock-date"></div>
+      <div id="greeting" class="greeting"></div>
+    </section>
+
+    <section id="search-section" class="search-section widget-hideable">
+      <form id="search-form" class="search-form" autocomplete="off">
+        <button id="engine-toggle" class="engine-toggle" type="button" title="Switch search engine" aria-label="Switch search engine">
+          <span id="engine-icon"></span>
+        </button>
+        <input id="search-input" class="search-input" type="text" placeholder="Search the web..." aria-label="Search">
+        <button class="search-submit" type="submit" title="Search" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+      <div id="engine-menu" class="engine-menu hidden" role="menu"></div>
+    </section>
+
+    <section id="links-section" class="links-section widget-hideable">
+      <div id="links-grid" class="links-grid"></div>
+      <div id="other-apps-menu" class="other-apps-menu hidden" role="menu" aria-label="Other apps"></div>
+    </section>
+
+    <!-- Subtle quote: bottom-center by default, docks under the links in wallpaper mode -->
+    <footer id="quote-section" class="quote-section widget-hideable">
+      <button id="quote-btn" class="quote-btn" type="button" title="Click for another quote">
+        <span id="quote-text" class="quote-text"></span>
+        <span id="quote-author" class="quote-author"></span>
+      </button>
+    </footer>
+  </main>
+
+  <!-- Bottom corner widget toggles -->
+  <div class="corner-bar corner-bottom-left widget-hideable">
+    <button id="btn-notes-toggle" class="pill-btn hidden" type="button" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="8" y1="13" x2="16" y2="13"></line>
+        <line x1="8" y1="17" x2="13" y2="17"></line>
+      </svg>
+      <span>Notes</span>
+    </button>
+  </div>
+
+  <div class="corner-bar corner-bottom-right widget-hideable">
+    <button id="btn-todo-toggle" class="pill-btn hidden" type="button" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 11 12 14 22 4"></polyline>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <span>Tasks</span>
+      <span id="todo-badge" class="badge hidden">0</span>
+    </button>
+  </div>
+
+  <!-- Floating Notes Panel -->
+  <aside id="notes-panel" class="floating-panel floating-bottom-left notes-panel hidden widget-hideable" aria-label="Quick notes">
+    <div class="panel-header">
+      <span class="panel-title">Notes</span>
+      <div class="panel-header-actions">
+        <button id="btn-note-new" class="pill-mini-btn" type="button" title="Create a new separate note page">+ New Page</button>
+        <button id="btn-notes-close" class="panel-close" type="button" aria-label="Close notes">×</button>
+      </div>
+    </div>
+    <div class="note-pager" aria-label="Switch note page">
+      <button id="btn-note-prev" class="pager-btn" type="button" title="Previous page" aria-label="Previous note page">‹</button>
+      <div class="pager-info">
+        <span id="note-page-indicator" class="pager-label">Page 1 of 1</span>
+      </div>
+      <button id="btn-note-next" class="pager-btn" type="button" title="Next page" aria-label="Next note page">›</button>
+    </div>
+    <div class="notes-tabs" role="tablist">
+      <button id="tab-note-write" class="notes-tab active" type="button" role="tab" aria-selected="true">Current Page</button>
+      <button id="tab-note-saved" class="notes-tab" type="button" role="tab" aria-selected="false">
+        All Pages <span id="notes-count" class="notes-count">1</span>
+      </button>
+    </div>
+    <div id="notes-write-view" class="notes-view">
+      <input id="note-title-input" class="note-title-input" type="text" placeholder="Page title (e.g. Work, Study, Ideas)" aria-label="Page title">
+      <div class="notes-toolbar">
+        <button id="btn-note-numbered" class="toolbar-btn" type="button" title="Insert or convert to numbered list">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="10" y1="6" x2="21" y2="6"></line>
+            <line x1="10" y1="12" x2="21" y2="12"></line>
+            <line x1="10" y1="18" x2="21" y2="18"></line>
+            <path d="M4 6h1v4"></path>
+            <path d="M4 10h2"></path>
+            <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path>
+          </svg>
+          <span>1. List</span>
+        </button>
+        <button id="btn-note-bullet" class="toolbar-btn" type="button" title="Insert or convert to bullet list">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="9" y1="6" x2="20" y2="6"></line>
+            <line x1="9" y1="12" x2="20" y2="12"></line>
+            <line x1="9" y1="18" x2="20" y2="18"></line>
+            <circle cx="4.5" cy="6" r="1.2" fill="currentColor"></circle>
+            <circle cx="4.5" cy="12" r="1.2" fill="currentColor"></circle>
+            <circle cx="4.5" cy="18" r="1.2" fill="currentColor"></circle>
+          </svg>
+          <span>Bullet</span>
+        </button>
+        <span id="note-status" class="note-status" aria-live="polite"></span>
+      </div>
+      <textarea id="notes-textarea" class="notes-textarea" placeholder="Write this page's note... Press Enter after '1. ' to auto-number."></textarea>
+      <div class="notes-footer">
+        <button id="btn-note-delete" class="btn-small btn-danger hidden" type="button">Delete Page</button>
+        <div class="spacer"></div>
+        <button id="btn-note-save" class="btn-small btn-accent" type="button">Save Page</button>
+      </div>
+    </div>
+    <div id="notes-saved-view" class="notes-view hidden">
+      <div id="saved-notes-list" class="saved-notes-list"></div>
+    </div>
+  </aside>
+
+  <!-- Floating Todo Panel -->
+  <aside id="todo-panel" class="floating-panel floating-bottom-right hidden widget-hideable" aria-label="Tasks">
+    <div class="panel-header">
+      <span class="panel-title">Tasks</span>
+      <div class="panel-header-actions">
+        <button id="btn-todo-clear" class="text-btn hidden" type="button">Clear done</button>
+        <button id="btn-todo-close" class="panel-close" type="button" aria-label="Close tasks">×</button>
+      </div>
+    </div>
+    <form id="todo-form" class="todo-form" autocomplete="off">
+      <input id="todo-input" class="todo-input" type="text" placeholder="Add a task..." aria-label="Add a task">
+      <button class="todo-add-btn" type="submit" aria-label="Add task">+</button>
+    </form>
+    <ul id="todo-list" class="todo-list"></ul>
+  </aside>
+
+  <!-- Slide-over TablissNG-style Settings Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="settings-drawer" class="settings-drawer hidden" aria-label="Dashboard settings">
+    <div class="drawer-header">
+      <h2>Customize</h2>
+      <button id="btn-settings-close" class="panel-close" type="button" aria-label="Close settings">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Background -->
+      <section class="setting-group">
+        <h3>Background</h3>
+        <div id="bg-presets" class="preset-grid"></div>
+        <div class="field">
+          <label for="bg-image-url">Direct image URL</label>
+          <div class="inline-row">
+            <input id="bg-image-url" type="url" placeholder="https://example.com/wallpaper.jpg">
+            <button id="btn-apply-bg-url" class="btn-small" type="button">Set</button>
+          </div>
+          <p id="bg-image-status" class="hint bg-image-status hidden" aria-live="polite"></p>
+        </div>
+        <div class="btn-row-left">
+          <label class="btn-small file-btn">
+            Upload image
+            <input id="bg-image-file" type="file" accept="image/*" hidden>
+          </label>
+          <button id="btn-clear-bg-image" class="btn-small btn-ghost hidden" type="button">Remove image</button>
+        </div>
+        <div class="field">
+          <div class="slider-label">
+            <label for="bg-blur">Blur</label>
+            <span id="bg-blur-val">0px</span>
+          </div>
+          <input id="bg-blur" type="range" min="0" max="24" step="1">
+        </div>
+        <div class="field">
+          <div class="slider-label">
+            <label for="bg-dim">Dim overlay</label>
+            <span id="bg-dim-val">25%</span>
+          </div>
+          <input id="bg-dim" type="range" min="0" max="85" step="5">
+        </div>
+      </section>
+
+      <!-- Appearance -->
+      <section class="setting-group">
+        <h3>Style</h3>
+        <div class="field">
+          <label>Accent color</label>
+          <div id="accent-swatches" class="swatch-row"></div>
+        </div>
+        <div class="field">
+          <label>Clock style</label>
+          <div id="clock-style-grid" class="clock-style-grid"></div>
+        </div>
+        <div class="field">
+          <label for="opt-clock-font">Clock font</label>
+          <select id="opt-clock-font">
+            <option value="modern">Modern Sans</option>
+            <option value="minimal">Thin Light</option>
+            <option value="geometric">Geometric</option>
+            <option value="serif">Editorial Serif</option>
+            <option value="classic">Classic Serif</option>
+            <option value="mono">Monospace</option>
+            <option value="bold">Bold Clean</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="slider-label">
+            <label for="clock-size">Clock size</label>
+            <span id="clock-size-val">100%</span>
+          </div>
+          <input id="clock-size" type="range" min="70" max="140" step="5">
+        </div>
+      </section>
+
+      <!-- Clock & Greeting -->
+      <section class="setting-group">
+        <h3>Clock &amp; Greeting</h3>
+        <label class="toggle-row">
+          <span>Show clock</span>
+          <input id="opt-show-clock" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>24-hour format</span>
+          <input id="opt-hour24" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Show seconds</span>
+          <input id="opt-show-seconds" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Show date</span>
+          <input id="opt-show-date" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Show greeting</span>
+          <input id="opt-show-greeting" type="checkbox">
+        </label>
+        <div class="field">
+          <label for="opt-user-name">Your name (optional)</label>
+          <input id="opt-user-name" type="text" placeholder="e.g. Alex">
+        </div>
+      </section>
+
+      <!-- Widgets -->
+      <section class="setting-group">
+        <h3>Widgets</h3>
+        <label class="toggle-row">
+          <span>Search bar</span>
+          <input id="opt-show-search" type="checkbox">
+        </label>
+        <div class="field">
+          <label for="opt-search-engine">Default search engine</label>
+          <select id="opt-search-engine">
+            <option value="google">Google</option>
+            <option value="bing">Bing</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="youtube">YouTube</option>
+            <option value="github">GitHub</option>
+          </select>
+        </div>
+        <label class="toggle-row">
+          <span>Quick links</span>
+          <input id="opt-show-links" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Link labels</span>
+          <input id="opt-show-link-labels" type="checkbox">
+        </label>
+        <div class="field">
+          <label for="opt-pinned-limit">Pinned apps limit</label>
+          <select id="opt-pinned-limit">
+            <option value="4">4 apps (rest in Other apps)</option>
+            <option value="5">5 apps (rest in Other apps)</option>
+            <option value="6">6 apps (rest in Other apps)</option>
+            <option value="8">8 apps (rest in Other apps)</option>
+            <option value="10">10 apps (rest in Other apps)</option>
+            <option value="0">Show all (no limit)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="opt-icon-source">App &amp; site logos</label>
+          <select id="opt-icon-source">
+            <option value="auto">Official App Logos + Favicon Library</option>
+            <option value="favicon">Live Favicon Library (All sites)</option>
+          </select>
+        </div>
+        <label class="toggle-row">
+          <span>Daily quote &amp; lessons</span>
+          <input id="opt-show-quote" type="checkbox">
+        </label>
+        <div class="field">
+          <label for="opt-quote-mode">Bottom text mix</label>
+          <select id="opt-quote-mode">
+            <option value="all">Quotes &amp; lessons</option>
+            <option value="quote">Famous quotes only</option>
+            <option value="lesson">Practical lessons only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="opt-quote-interval">Auto-change every</label>
+          <select id="opt-quote-interval">
+            <option value="10">10 seconds</option>
+            <option value="15">15 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="60">1 minute</option>
+            <option value="300">5 minutes</option>
+            <option value="0">Off (click only)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="opt-custom-message">Custom message (overrides rotation)</label>
+          <input id="opt-custom-message" type="text" placeholder="Stay focused.">
+        </div>
+        <label class="toggle-row">
+          <span>Quick notes button</span>
+          <input id="opt-show-notes" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Tasks button</span>
+          <input id="opt-show-todo" type="checkbox">
+        </label>
+      </section>
+
+      <!-- Weather (opt-in) -->
+      <section class="setting-group">
+        <h3>Weather (optional)</h3>
+        <label class="toggle-row">
+          <span>Show weather</span>
+          <input id="opt-show-weather" type="checkbox">
+        </label>
+        <div class="field">
+          <label for="opt-weather-city">City</label>
+          <div class="inline-row">
+            <input id="opt-weather-city" type="text" placeholder="e.g. Mumbai or London">
+            <button id="btn-save-weather" class="btn-small" type="button">Apply</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="opt-weather-unit">Units</label>
+          <select id="opt-weather-unit">
+            <option value="c">Celsius (°C)</option>
+            <option value="f">Fahrenheit (°F)</option>
+          </select>
+        </div>
+        <p class="hint">Uses Open-Meteo when enabled. Makes zero network calls when off.</p>
+      </section>
+
+      <!-- Quick Links manager -->
+      <section class="setting-group">
+        <div class="group-header-row">
+          <h3>Manage Links</h3>
+          <button id="btn-add-link-settings" class="btn-small" type="button">+ Add</button>
+        </div>
+        <div id="settings-links-list" class="settings-links-list"></div>
+      </section>
+
+      <!-- Data -->
+      <section class="setting-group">
+        <h3>Backup</h3>
+        <div class="inline-row wrap-row">
+          <button id="btn-export" class="btn-small" type="button">Export JSON</button>
+          <label class="btn-small file-btn">
+            Import JSON
+            <input id="btn-import-file" type="file" accept="application/json" hidden>
+          </label>
+          <button id="btn-reset" class="btn-small btn-danger" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Add/Edit Quick Link Modal -->
+  <div id="link-modal-backdrop" class="modal-backdrop hidden">
+    <form id="link-modal" class="modal" autocomplete="off">
+      <div class="panel-header">
+        <span id="link-modal-title" class="panel-title">Add Quick Link</span>
+        <button id="btn-link-modal-close" class="panel-close" type="button" aria-label="Close modal">×</button>
+      </div>
+      <div class="field">
+        <label for="link-name-input">Title</label>
+        <input id="link-name-input" type="text" placeholder="e.g. GitHub" required>
+      </div>
+      <div class="field">
+        <label for="link-url-input">URL</label>
+        <input id="link-url-input" type="text" placeholder="https://github.com" required>
+      </div>
+      <div class="field">
+        <label for="link-icon-input">Custom logo URL (optional)</label>
+        <div class="inline-row">
+          <div id="link-icon-preview" class="link-icon link-icon-preview"></div>
+          <input id="link-icon-input" type="text" placeholder="Auto real logo / favicon">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-link-delete" class="btn-small btn-danger hidden" type="button">Delete</button>
+        <div class="spacer"></div>
+        <button id="btn-link-cancel" class="btn-small btn-ghost" type="button">Cancel</button>
+        <button class="btn-small btn-accent" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Unsharp mask applied to the upscaled wallpaper canvas (keeps low-res links crisp on 4K screens) -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="wallpaper-sharpen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur id="wallpaper-sharpen-blur" in="SourceGraphic" stdDeviation="1.4" result="blur"></feGaussianBlur>
+      <feComposite id="wallpaper-sharpen-mix" in="SourceGraphic" in2="blur" operator="arithmetic" k1="0" k2="2" k3="-1" k4="0"></feComposite>
+    </filter>
+  </svg>
+
+  <script src="app.js"></script>
+</body>
+</html>
